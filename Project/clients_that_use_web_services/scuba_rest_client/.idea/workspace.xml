@@ -4,7 +4,31 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="1912f7c9-0e0b-4a52-94fa-a37017014910" name="Changes" comment="" />
+    <list default="true" id="1912f7c9-0e0b-4a52-94fa-a37017014910" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/.idea/compiler.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/.idea/dataSources.local.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/.idea/dataSources/data_sources_history.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/.idea/jarRepositories.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/.idea/workspace.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/src/main/java/ca/hccis/scuba/graphql/DivePlanGraphQLController.java" beforeDir="false" afterPath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/src/main/java/ca/hccis/scuba/graphql/DivePlanGraphQLController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/src/main/java/ca/hccis/scuba/rest/DivePlanService.java" beforeDir="false" afterPath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/src/main/java/ca/hccis/scuba/rest/DivePlanService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/application.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/db.mysql/createDatabase.sql" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/graphql/divePlan.graphqls" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/messages.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/static/css/cisStyle.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/static/css/styles.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/templates/diveplan/add.html" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/templates/diveplan/list.html" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/templates/fragments/footer.html" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/templates/fragments/head.html" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/templates/fragments/navHeader.html" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/templates/index.html" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/templates/report/list.html" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../cis2232_scuba_dive_dumaguing_jonathan/target/classes/templates/report/reportDiveScenario.html" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/compiler.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/compiler.xml" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -13,31 +37,31 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/../../.." />
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 7
-}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 7
+}</component>
   <component name="ProjectId" id="3N1pVPfGQRdhQzNTqFQzN6ZhBfB" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Application.Controller.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "git-widget-placeholder": "main",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "D:/CIS/2026 Fsll/CIS-2232/Commited/cis2232_f26_project_dumaguing_jonathan/Project/clients_that_use_web_services/scuba_rest_client",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Application.Controller.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;D:/CIS/2026 Fsll/CIS-2232/Commited/cis2232_f26_project_dumaguing_jonathan/Project/clients_that_use_web_services/scuba_rest_client&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -54,6 +78,7 @@
       <option name="presentableId" value="Default" />
       <updated>1796424451106</updated>
       <workItem from="1796424452264" duration="946000" />
+      <workItem from="1796430115572" duration="65000" />
     </task>
     <servers />
   </component>

@@ -55,7 +55,7 @@ public class DivePlanGraphQLController {
      * @since 20261204
      */
     @QueryMapping
-    public DivePlan divePlanById(@Argument Integer id) {
+    public DivePlan divePlanById(@Argument("id") Integer id) {
         return repo.findById(id).orElse(null);
     }
 
@@ -70,7 +70,7 @@ public class DivePlanGraphQLController {
      * @since 20261204
      */
     @MutationMapping
-    public DivePlan createDivePlan(@Argument DivePlanInput input) {
+    public DivePlan createDivePlan(@Argument("input") DivePlanInput input) {
 
         DivePlan entity = input.toEntity();
 

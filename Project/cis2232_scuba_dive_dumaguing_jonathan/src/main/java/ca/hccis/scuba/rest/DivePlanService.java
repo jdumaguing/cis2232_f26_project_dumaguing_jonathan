@@ -68,7 +68,7 @@ public class DivePlanService {
      */
     @Operation(summary = "Service to get one dive plan using the dive id")
     @GetMapping("/{id}")
-    public ResponseEntity<DivePlan> getById(@PathVariable Integer id) {
+    public ResponseEntity<DivePlan> getById(@PathVariable("id") Integer id) {
         return repo.findById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.noContent().build());
@@ -114,7 +114,7 @@ public class DivePlanService {
      */
     @Operation(summary = "Service to update a dive plan (400 Bad Request when the dive plan is not valid)")
     @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable Integer id, @Valid @RequestBody DivePlan obj,
+    public ResponseEntity<?> update(@PathVariable("id") Integer id, @Valid @RequestBody DivePlan obj,
                                     BindingResult bindingResult) {
 
         if (!repo.existsById(id)) {
@@ -139,7 +139,7 @@ public class DivePlanService {
      */
     @Operation(summary = "Service to delete a dive plan")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Integer id) {
+    public ResponseEntity<Void> delete(@PathVariable("id") Integer id) {
 
         if (!repo.existsById(id)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
