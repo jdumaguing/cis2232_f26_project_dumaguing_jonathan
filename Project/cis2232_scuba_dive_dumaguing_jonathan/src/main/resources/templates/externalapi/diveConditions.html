@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/head :: head">
+    <title id="pageTitle">Dive Conditions</title>
+</head>
+<body>
+<style scoped="scoped">label {
+    margin-right: 8px
+}
+.dc-form select {
+    margin-right: 16px
+}
+.dc-form .button {
+    margin: 0 !important
+}
+table.wbb.dc-table {
+    display: table !important;
+    white-space: normal !important;
+    margin: 0 auto;
+    font-size: 0.9rem;
+    text-align: left
+}
+table.wbb.dc-table th,
+table.wbb.dc-table td {
+    padding: 4px 8px !important;
+    vertical-align: middle
+}
+table.wbb.dc-table th {
+    vertical-align: bottom
+}
+.dc-scroll {
+    overflow-x: auto;
+    max-width: 100%
+}
+.rating {
+    font-weight: bold;
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    color: #fff !important
+}
+.rating-good {
+    background: #2e7d32
+}
+.rating-caution {
+    background: #b26a00
+}
+.rating-nodive {
+    background: #b00020
+}
+.rating-unknown {
+    background: #666
+}
+.dc-info {
+    display: inline-block;
+    text-align: left;
+    margin-bottom: 16px
+}</style>
+<nav th:replace="fragments/navHeader :: navbar"></nav>
+<div class="container has-text-centered">
+    <h2 class="title is-2" th:text="#{label.diveconditions.title}">Dive Conditions</h2>
+
+    <form th:action="@{/diveconditions/submit}" th:object="${externalApiEntity}" method="post"
+          class="wbb dc-form" style="display:inline-block; padding: 12px !important">
+        <label for="input" th:text="#{label.diveconditions.site}">Dive site:</label>
+        <select th:field="*{input}">
+            <option value="">-- Select --</option>
+            <option th:each="site : ${diveSites}" th:value="${site.key}" th:text="${site.name}"></option>
+        </select>
+
+        <label for="days" th:text="#{label.diveconditions.days}">Days:</label>
+        <select th:field="*{days}">
+            <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}" th:text="${d}"></option>
+        </select>
+
+        <button type="submit" class="button" th:text="#{label.submit}">Submit</button>
+    </form>
+    <br/><br/>
+
+    <p class="error wbb" style="display:inline-block" th:if="${not #strings.isEmpty(externalApiEntity.errorMessage)}"
+       th:text="${externalApiEntity.errorMessage}">Error message</p>
+
+    <div th:if="${not #lists.isEmpty(externalApiEntity.output)}">
+
+        <div class="wbb dc-info" style="padding: 8px 12px !important">
+            <strong th:text="${externalApiEntity.siteName}">Site</strong><br/>
+            <span th:text="'Api grid point: ' + ${externalApiEntity.apiLatitude} + ', ' + ${externalApiEntity.apiLongitude}"></span><br/>
+            <span th:text="'Timezone: ' + ${externalApiEntity.timezone}"></span><br/>
+            <span>Source: Open-Meteo Marine and Forecast apis</span>
+        </div>
+
+        <div class="dc-scroll">
+            <table class="wbb dc-table">
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Rating</th>
+                    <th>Wave Max (m)</th>
+                    <th>Swell Max (m)</th>
+                    <th>Wave Period (s)</th>
+                    <th>Wave Dir (&deg;)</th>
+                    <th>Sea Temp (&deg;C)</th>
+                    <th>Current Max (km/h)</th>
+                    <th>Air Temp (&deg;C)</th>
+                    <th>Wind / Gusts (km/h)</th>
+                    <th>Weather</th>
+                    <th>Reason</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="day : ${externalApiEntity.output}">
+                    <td th:text="${day.date}" style="white-space:nowrap">date</td>
+                    <td><span class="rating" th:text="${day.diveRating}"
+                              th:classappend="${day.diveRating == 'GOOD'} ? 'rating-good' : (${day.diveRating == 'CAUTION'} ? 'rating-caution' : (${day.diveRating == 'NO DIVE'} ? 'rating-nodive' : 'rating-unknown'))">rating</span></td>
+                    <td th:text="${day.waveHeightMax} ?: 'No data'">wave</td>
+                    <td th:text="${day.swellWaveHeightMax} ?: 'No data'">swell</td>
+                    <td th:text="${day.wavePeriodMax} ?: 'No data'">period</td>
+                    <td th:text="${day.waveDirectionDominant} ?: 'No data'">direction</td>
+                    <td th:text="${day.seaSurfaceTemperatureAvg} ?: 'No data'">sst</td>
+                    <td th:text="${day.oceanCurrentVelocityMax} ?: 'No data'">current</td>
+                    <td th:text="(${day.airTemperatureMin} ?: '-') + ' to ' + (${day.airTemperatureMax} ?: '-')">air</td>
+                    <td th:text="(${day.windSpeedMax} ?: '-') + ' / ' + (${day.windGustsMax} ?: '-')">wind</td>
+                    <td th:text="${day.weatherDescription}">weather</td>
+                    <td th:text="${day.ratingReason}">reason</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div style="width: 760px; max-width: 100%; height: 320px; margin: 24px auto 0 auto; position: relative;">
+            <canvas id="conditionsChart"></canvas>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const days = [[${externalApiEntity.output}]];
+
+        //Only draw the chart when the api sent back some days.
+        if (days != null && days.length > 0) {
+            new Chart(document.getElementById('conditionsChart'), {
+                type: 'line',
+                data: {
+                    labels: days.map(d => d.date),
+                    datasets: [
+                        {
+                            label: 'Wave height max (m)',
+                            data: days.map(d => d.waveHeightMax),
+                            borderColor: '#003366',
+                            backgroundColor: 'rgba(0, 51, 102, 0.2)',
+                            yAxisID: 'yWave',
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Sea temperature avg (\u00B0C)',
+                            data: days.map(d => d.seaSurfaceTemperatureAvg),
+                            borderColor: '#d35400',
+                            backgroundColor: 'rgba(211, 84, 0, 0.2)',
+                            yAxisID: 'yTemp',
+                            spanGaps: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        yWave: {type: 'linear', position: 'left', beginAtZero: true, title: {display: true, text: 'Meters'}},
+                        yTemp: {type: 'linear', position: 'right', grid: {drawOnChartArea: false}, title: {display: true, text: '\u00B0C'}}
+                    }
+                }
+            });
+        }
+    </script>
+</div>
+<br/>
+<footer th:replace="fragments/footer :: footer"></footer>
+</body>
+</html>
