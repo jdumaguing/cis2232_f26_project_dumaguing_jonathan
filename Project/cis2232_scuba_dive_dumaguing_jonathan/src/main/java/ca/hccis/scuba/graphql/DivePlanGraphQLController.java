@@ -1,10 +1,12 @@
 package ca.hccis.scuba.graphql;
 
 import ca.hccis.scuba.bo.DivePlanBO;
+import ca.hccis.scuba.bo.DivePlanValidationBO;
 import ca.hccis.scuba.jpa.entity.DivePlan;
 import ca.hccis.scuba.repositories.DivePlanRepository;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
@@ -27,6 +29,15 @@ public class DivePlanGraphQLController {
     private final DivePlanRepository repo;
     private final Validator validator;
 
+    /**
+     * Constructor for the GraphQL controller.
+     *
+     * @param repo Dive plan repository used to access the database
+     * @param validator Spring validator used to check the input
+     * @author Jonathan Dumaguing
+     * @since 20261210
+     */
+    @Autowired
     public DivePlanGraphQLController(DivePlanRepository repo, Validator validator) {
         this.repo = repo;
         this.validator = validator;
@@ -60,8 +71,9 @@ public class DivePlanGraphQLController {
     }
 
     /**
-     * Add a dive plan.  The same validation as the web form is used.  The tank
-     * size is calculated using the business object before saving.
+     * Add a dive plan.  The same Spring validation and business validation as the
+     * web form are used.  The tank size is calculated using the business object
+     * before saving.
      *
      * @param input The values for the new dive plan
      * @return The saved dive plan
@@ -74,13 +86,20 @@ public class DivePlanGraphQLController {
 
         DivePlan entity = input.toEntity();
 
+        StringBuilder message = new StringBuilder();
+
         Set<ConstraintViolation<DivePlan>> violations = validator.validate(entity);
-        if (!violations.isEmpty()) {
-            StringBuilder message = new StringBuilder("Invalid dive plan:");
-            for (ConstraintViolation<DivePlan> violation : violations) {
-                message.append(" ").append(violation.getMessage()).append(".");
-            }
-            throw new IllegalArgumentException(message.toString());
+        for (ConstraintViolation<DivePlan> violation : violations) {
+            message.append(" ").append(violation.getMessage()).append(".");
+        }
+
+        //Sprint 5 business validation
+        for (String error : DivePlanValidationBO.validate(entity)) {
+            message.append(" ").append(error);
+        }
+
+        if (message.length() > 0) {
+            throw new IllegalArgumentException("Invalid dive plan:" + message);
         }
 
         entity.setRecommendedTankSizeLiters(DivePlanBO.calculateTankSize(entity));

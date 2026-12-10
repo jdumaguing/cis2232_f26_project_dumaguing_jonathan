@@ -4,6 +4,7 @@ import ca.hccis.scuba.jpa.entity.DivePlan;
 import ca.hccis.scuba.repositories.DivePlanRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -28,6 +29,14 @@ public class SecureDivePlanService {
 
     private final DivePlanRepository repo;
 
+    /**
+     * Constructor for the SecureDivePlanService.
+     *
+     * @param repo Dive plan repository used to access the database
+     * @author Jonathan Dumaguing
+     * @since 20261210
+     */
+    @Autowired
     public SecureDivePlanService(DivePlanRepository repo) {
         this.repo = repo;
     }

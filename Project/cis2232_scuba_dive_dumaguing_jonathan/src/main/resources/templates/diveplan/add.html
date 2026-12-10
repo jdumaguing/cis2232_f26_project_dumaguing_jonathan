@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="fragments/head :: head">
+<head th:replace="~{fragments/head :: head}">
     <title id="pageTitle">Dive Plan</title>
 </head>
 <body>
@@ -21,6 +21,14 @@
     text-align: left;
     margin: 2px 0 0 0
 }
+/* Business validation messages */
+.business-errors {
+    margin: 12px 0 0 0;
+    padding: 0 0 0 18px;
+    max-width: 480px;
+    white-space: normal;
+    list-style: disc
+}
 /* Submit and Cancel side by side on the same line.  styles.css adds a top margin
    to every button in .container, so it is removed here to keep them level. */
 .form-buttons {
@@ -33,7 +41,7 @@
 .form-buttons .button {
     margin: 0 !important
 }</style>
-<nav th:replace="fragments/navHeader :: navbar"></nav>
+<nav th:replace="~{fragments/navHeader :: navbar}"></nav>
 <div class="container has-text-centered">
 
     <!-- The same page is used for add and edit.  A new dive plan does not have a dive id yet. -->
@@ -119,6 +127,12 @@
         </div>
         <p class="cd" th:if="${#fields.hasErrors('diveScenario')}" th:errors="*{diveScenario}"></p>
 
+        <!-- Show any business validation issues (depth and planned time rules) -->
+        <ul class="business-errors" th:if="${not #lists.isEmpty(businessValidationErrors)}">
+            <li class="cd" th:each="businessValidationError : ${businessValidationErrors}"
+                th:text="${businessValidationError}"></li>
+        </ul>
+
         <!-- Submit and cancel buttons -->
         <div class="form-buttons">
             <button type="submit" class="button" th:text="#{label.submit}">Submit</button>
@@ -127,6 +141,6 @@
     </form>
 </div>
 <br/>
-<footer th:replace="fragments/footer :: footer"></footer>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>

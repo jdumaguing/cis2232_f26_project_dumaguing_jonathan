@@ -2,14 +2,15 @@ package ca.hccis.scuba.rest;
 
 import ca.hccis.scuba.jpa.entity.DivePlan;
 import ca.hccis.scuba.repositories.DivePlanRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BeanPropertyBindingResult;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,39 +18,42 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for the DivePlanService REST service.  An in memory repository is
- * used so the tests do not need the database.
+ * Unit tests for the DivePlanService REST service.  The repository is mocked
+ * using Mockito so the tests do not need the database.
  *
  * @author Jonathan Dumaguing
  * @since 20261204
  */
-public class DivePlanServiceTest {
+@ExtendWith(MockitoExtension.class)
+class DivePlanServiceTest {
 
-    private InMemoryDivePlanRepository repo;
+    @Mock
+    private DivePlanRepository repo;
+
+    @InjectMocks
     private DivePlanService service;
 
-    @BeforeEach
-    public void setUp() {
-        repo = new InMemoryDivePlanRepository();
-        service = new DivePlanService(repo);
+    /**
+     * Tests that get by id returns 200 with the dive plan when it exists and 204
+     * (no content) when it does not exist.
+     *
+     * @author Jonathan Dumaguing
+     * @since 20261210
+     */
+    @Test
+    void getById_returnsDivePlanOrNoContent() {
 
         DivePlan existing = buildValidDivePlan();
         existing.setDiveId(1);
-        repo.save(existing);
-    }
+        when(repo.findById(1)).thenReturn(Optional.of(existing));
+        when(repo.findById(999)).thenReturn(Optional.empty());
 
-    /**
-     * Get by id returns 200 with the dive plan when it exists and 204 (no content)
-     * when it does not exist.
-     *
-     * @author Jonathan Dumaguing
-     * @since 20261204
-     */
-    @Test
-    public void testGetByIdFoundAndNotFound() {
         ResponseEntity<DivePlan> found = service.getById(1);
         assertEquals(HttpStatus.OK, found.getStatusCode());
         assertNotNull(found.getBody());
@@ -61,42 +65,48 @@ public class DivePlanServiceTest {
     }
 
     /**
-     * Post returns 400 Bad Request with the field errors when the validation fails
-     * and nothing is saved.  A valid post returns 200, gets a new id and has the
-     * tank size calculated.
+     * Tests that a post which breaks a business rule (30 minutes at 30 m is more
+     * than the 20 minute no-decompression limit) returns 400 Bad Request and is
+     * not saved, and that a valid post is saved with the tank size calculated.
      *
      * @author Jonathan Dumaguing
-     * @since 20261204
+     * @since 20261210
      */
     @Test
-    public void testCreateInvalidReturnsBadRequestAndValidIsSaved() {
+    void create_businessRuleBrokenReturnsBadRequest_validIsSavedWithTankSize() {
 
-        //Invalid - simulate what Spring validation finds for a height of 5.
+        //Invalid - breaks the no-decompression limit
         DivePlan invalid = buildValidDivePlan();
-        invalid.setHeightCm(5.0);
-        BeanPropertyBindingResult invalidResult = new BeanPropertyBindingResult(invalid, "divePlan");
-        invalidResult.rejectValue("heightCm", "DecimalMin", "Height must be between 100 and 250 cm");
+        invalid.setTargetDepthMeters(30.0);
+        invalid.setPlannedTimeMinutes(30.0);
 
-        ResponseEntity<?> badRequest = service.create(invalid, invalidResult);
+        ResponseEntity<?> badRequest = service.create(invalid, new BeanPropertyBindingResult(invalid, "divePlan"));
         assertEquals(HttpStatus.BAD_REQUEST, badRequest.getStatusCode());
-        Map<?, ?> errors = (Map<?, ?>) badRequest.getBody();
-        assertEquals("Height must be between 100 and 250 cm", errors.get("heightCm"));
-        assertEquals(1, repo.count(), "Nothing should be saved when the dive plan is invalid");
+        List<?> businessErrors = (List<?>) ((Map<?, ?>) badRequest.getBody()).get("businessValidationErrors");
+        assertEquals(1, businessErrors.size());
+        verify(repo, never()).save(any(DivePlan.class));
 
-        //Valid - dive id 0 means new, so a new id is generated and the tank size is calculated.
+        //Valid - dive id 0 means new, the repository gives it an id
         DivePlan valid = buildValidDivePlan();
         valid.setDiveId(0);
+        when(repo.save(any(DivePlan.class))).thenAnswer(invocation -> {
+            DivePlan saved = invocation.getArgument(0);
+            saved.setDiveId(10);
+            return saved;
+        });
+
         ResponseEntity<?> ok = service.create(valid, new BeanPropertyBindingResult(valid, "divePlan"));
         assertEquals(HttpStatus.OK, ok.getStatusCode());
         DivePlan saved = (DivePlan) ok.getBody();
-        assertTrue(saved.getDiveId() > 1, "A new dive id should be generated");
+        assertEquals(10, saved.getDiveId());
         assertEquals(11.76, saved.getRecommendedTankSizeLiters(), 0.001);
-        assertEquals(2, repo.count());
     }
 
     /**
-     * Build a dive plan with values that pass validation.  180cm and 80kg give a
-     * BSA of exactly 2.0 so the tank size is 11.76 L for this dive.
+     * Build a dive plan with values that pass all of the validation.  180 cm and
+     * 80 kg give a BSA of exactly 2.0 so the tank size is 11.76 L for this dive.
+     *
+     * @return A valid dive plan
      */
     private DivePlan buildValidDivePlan() {
         DivePlan divePlan = new DivePlan();
@@ -109,92 +119,5 @@ public class DivePlanServiceTest {
         divePlan.setPlannedTimeMinutes(30.0);
         divePlan.setDiveScenario("DRIFT");
         return divePlan;
-    }
-
-    /**
-     * Simple repository which keeps the dive plans in a map.  New dive plans get
-     * the next id, the same way AUTO_INCREMENT works in the database.
-     */
-    private static class InMemoryDivePlanRepository implements DivePlanRepository {
-
-        private final Map<Integer, DivePlan> rows = new LinkedHashMap<>();
-        private int nextId = 1;
-
-        @Override
-        public <S extends DivePlan> S save(S entity) {
-            if (entity.getDiveId() == null) {
-                entity.setDiveId(nextId);
-            }
-            nextId = Math.max(nextId, entity.getDiveId() + 1);
-            rows.put(entity.getDiveId(), entity);
-            return entity;
-        }
-
-        @Override
-        public <S extends DivePlan> Iterable<S> saveAll(Iterable<S> entities) {
-            List<S> saved = new ArrayList<>();
-            for (S entity : entities) {
-                saved.add(save(entity));
-            }
-            return saved;
-        }
-
-        @Override
-        public Optional<DivePlan> findById(Integer id) {
-            return Optional.ofNullable(rows.get(id));
-        }
-
-        @Override
-        public boolean existsById(Integer id) {
-            return rows.containsKey(id);
-        }
-
-        @Override
-        public Iterable<DivePlan> findAll() {
-            return new ArrayList<>(rows.values());
-        }
-
-        @Override
-        public Iterable<DivePlan> findAllById(Iterable<Integer> ids) {
-            List<DivePlan> found = new ArrayList<>();
-            for (Integer id : ids) {
-                findById(id).ifPresent(found::add);
-            }
-            return found;
-        }
-
-        @Override
-        public long count() {
-            return rows.size();
-        }
-
-        @Override
-        public void deleteById(Integer id) {
-            rows.remove(id);
-        }
-
-        @Override
-        public void delete(DivePlan entity) {
-            rows.remove(entity.getDiveId());
-        }
-
-        @Override
-        public void deleteAllById(Iterable<? extends Integer> ids) {
-            for (Integer id : ids) {
-                rows.remove(id);
-            }
-        }
-
-        @Override
-        public void deleteAll(Iterable<? extends DivePlan> entities) {
-            for (DivePlan entity : entities) {
-                delete(entity);
-            }
-        }
-
-        @Override
-        public void deleteAll() {
-            rows.clear();
-        }
     }
 }

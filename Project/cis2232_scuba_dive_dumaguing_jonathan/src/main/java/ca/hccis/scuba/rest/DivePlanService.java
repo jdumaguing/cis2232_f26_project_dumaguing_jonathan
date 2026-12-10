@@ -1,12 +1,14 @@
 package ca.hccis.scuba.rest;
 
 import ca.hccis.scuba.bo.DivePlanBO;
+import ca.hccis.scuba.bo.DivePlanValidationBO;
 import ca.hccis.scuba.jpa.entity.DivePlan;
 import ca.hccis.scuba.repositories.DivePlanRepository;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.info.Info;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
@@ -26,7 +28,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Service class for accessing the dive plans using REST.
+ * Service class for accessing the dive plans using REST.  Provides get all, get
+ * one, add, update and delete.  Add and update use the same Spring validation and
+ * business validation as the web form and send back 400 Bad Request when the dive
+ * plan is not valid.
  *
  * @author Jonathan Dumaguing
  * @since 20261204
@@ -39,6 +44,14 @@ public class DivePlanService {
 
     private final DivePlanRepository repo;
 
+    /**
+     * Constructor for the DivePlanService.
+     *
+     * @param repo Dive plan repository used to access the database
+     * @author Jonathan Dumaguing
+     * @since 20261210
+     */
+    @Autowired
     public DivePlanService(DivePlanRepository repo) {
         this.repo = repo;
     }
@@ -75,13 +88,12 @@ public class DivePlanService {
     }
 
     /**
-     * Add a new dive plan.  The dive plan is validated using the same Spring
-     * validation as the web form.  When it is invalid a 400 Bad Request is sent
-     * back with the error message for each field.  When it is valid the tank size
-     * is calculated before saving.
+     * Add a new dive plan.  When it is not valid a 400 Bad Request is sent back
+     * with the error messages.  When it is valid the tank size is calculated before
+     * saving.
      *
      * @param obj The dive plan sent in the request body
-     * @param bindingResult The result of the validation
+     * @param bindingResult The result of the Spring validation
      * @return 200 with the saved dive plan, or 400 with the validation errors
      * @author Jonathan Dumaguing
      * @since 20261204
@@ -90,8 +102,9 @@ public class DivePlanService {
     @PostMapping
     public ResponseEntity<?> create(@Valid @RequestBody DivePlan obj, BindingResult bindingResult) {
 
-        if (bindingResult.hasErrors()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(getErrors(bindingResult));
+        Map<String, Object> errors = getErrors(obj, bindingResult);
+        if (!errors.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
         }
 
         //A dive id of 0 or null means a new dive plan so the database generates the id.
@@ -107,7 +120,7 @@ public class DivePlanService {
      *
      * @param id The dive id of the dive plan to update
      * @param obj The new values sent in the request body
-     * @param bindingResult The result of the validation
+     * @param bindingResult The result of the Spring validation
      * @return 200 with the saved dive plan, 400 with the validation errors, or 404 when not found
      * @author Jonathan Dumaguing
      * @since 20261204
@@ -121,8 +134,9 @@ public class DivePlanService {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
 
-        if (bindingResult.hasErrors()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(getErrors(bindingResult));
+        Map<String, Object> errors = getErrors(obj, bindingResult);
+        if (!errors.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
         }
 
         obj.setDiveId(id);
@@ -151,35 +165,56 @@ public class DivePlanService {
 
     /**
      * Calculate the tank size using the business object and save the dive plan.
+     * A 400 Bad Request is sent back when the calculation or the save fails.
      *
      * @param obj The valid dive plan
-     * @return 200 with the saved dive plan, or 400 when the calculation can not be done
+     * @return 200 with the saved dive plan, or 400 when it could not be saved
      * @author Jonathan Dumaguing
      * @since 20261204
      */
     private ResponseEntity<?> saveWithCalculation(DivePlan obj) {
+
+        Map<String, Object> errors = new LinkedHashMap<>();
+
         try {
             obj.setRecommendedTankSizeLiters(DivePlanBO.calculateTankSize(obj));
         } catch (IllegalArgumentException e) {
-            Map<String, String> errors = new LinkedHashMap<>();
             errors.put("recommendedTankSizeLiters", "Could not calculate the tank size: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
         }
-        return ResponseEntity.ok(repo.save(obj));
+
+        //S5 - return bad request if the dive plan could not be saved
+        DivePlan saved;
+        try {
+            saved = repo.save(obj);
+        } catch (Exception e) {
+            errors.put("save", "The dive plan could not be saved.");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
+        }
+
+        return ResponseEntity.ok(saved);
     }
 
     /**
-     * Build a map of field name to error message from the validation result.
+     * Build the errors from the Spring validation (field name to message) and the
+     * business validation (list of messages).
      *
-     * @param bindingResult The result of the validation
-     * @return Map of the field errors
+     * @param obj The dive plan
+     * @param bindingResult The result of the Spring validation
+     * @return Map of the errors, empty when the dive plan is valid
      * @author Jonathan Dumaguing
      * @since 20261204
      */
-    private Map<String, String> getErrors(BindingResult bindingResult) {
-        Map<String, String> errors = new LinkedHashMap<>();
+    private Map<String, Object> getErrors(DivePlan obj, BindingResult bindingResult) {
+
+        Map<String, Object> errors = new LinkedHashMap<>();
         for (FieldError error : bindingResult.getFieldErrors()) {
             errors.putIfAbsent(error.getField(), error.getDefaultMessage());
+        }
+
+        ArrayList<String> businessErrors = DivePlanValidationBO.validate(obj);
+        if (!businessErrors.isEmpty()) {
+            errors.put("businessValidationErrors", businessErrors);
         }
         return errors;
     }

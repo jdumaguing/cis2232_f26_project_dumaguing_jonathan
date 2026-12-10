@@ -1,11 +1,13 @@
 package ca.hccis.scuba.controllers;
 
 import ca.hccis.scuba.bo.DivePlanBO;
+import ca.hccis.scuba.bo.DivePlanValidationBO;
 import ca.hccis.scuba.jpa.entity.DivePlan;
 import ca.hccis.scuba.repositories.DivePlanRepository;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.ArrayList;
@@ -21,8 +24,12 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Controller for the dive plans.  Provides the list, add, edit and delete using
- * Spring Data JPA and Spring validation.
+ * Controller to administer CRUD operations for dive plans.
+ * Provides functionality to list, search, add, edit, and delete dive plans.
+ *
+ * The dive plan is checked using Spring validation (field rules) and the
+ * DivePlanValidationBO (business rules) before the tank size is calculated and
+ * the dive plan is saved using Spring Data JPA.
  *
  * @author Jonathan Dumaguing
  * @since 20261119
@@ -35,23 +42,45 @@ public class DivePlanController {
 
     private final DivePlanRepository _dpr;
 
+    /**
+     * Constructor for the DivePlanController.
+     *
+     * @param dpr Dive plan repository used to access the database
+     * @author Jonathan Dumaguing
+     * @since 20261210
+     */
+    @Autowired
     public DivePlanController(DivePlanRepository dpr) {
         _dpr = dpr;
     }
 
     /**
-     * Show the list of all the dive plans.  Any message sent by the add, edit or
-     * delete is shown at the top of the page.
+     * Show the list of the dive plans.  When search text is entered only the dive
+     * plans with a diver name containing the text are shown.  Any message sent by
+     * the add, edit or delete is shown at the top of the page.
      *
+     * @param search Optional text to search for in the diver name
      * @param model Spring MVC model
      * @return The list view
      * @author Jonathan Dumaguing
      * @since 20261119
      */
     @RequestMapping({"", "/"})
-    public String home(Model model) {
-        logger.info("Running the dive plan list");
-        model.addAttribute("divePlans", getAllDivePlans());
+    public String home(@RequestParam(value = "search", required = false) String search, Model model) {
+
+        List<DivePlan> divePlans;
+
+        //S5 - search by a field other than the id using a method added to the repository
+        if (search != null && !search.trim().isEmpty()) {
+            logger.info("Searching dive plans by diver name: " + search.trim());
+            divePlans = _dpr.findByDiverNameContainingIgnoreCase(search.trim());
+            model.addAttribute("search", search.trim());
+        } else {
+            logger.info("Running the dive plan list");
+            divePlans = getAllDivePlans();
+        }
+
+        model.addAttribute("divePlans", divePlans);
         return "diveplan/list";
     }
 
@@ -98,13 +127,14 @@ public class DivePlanController {
     }
 
     /**
-     * Submit for both add and edit.  Spring validation checks the dive plan first.
-     * When it is valid the tank size is calculated, the dive plan is saved and the
-     * user is sent to the list with a message showing the calculated tank size.
+     * Submit for both add and edit.  Spring validation and the business validation
+     * check the dive plan first.  When it is valid the tank size is calculated, the
+     * dive plan is saved and the user is sent to the list with a message showing
+     * the calculated tank size.
      *
      * @param model Spring MVC model
      * @param divePlan The dive plan from the form
-     * @param bindingResult The result of the validation
+     * @param bindingResult The result of the Spring validation
      * @param redirectAttributes Used to send the success message to the list
      * @return Back to the form when there are errors, otherwise to the list
      * @author Jonathan Dumaguing
@@ -114,9 +144,18 @@ public class DivePlanController {
     public String submit(Model model, @Valid @ModelAttribute("divePlan") DivePlan divePlan,
                          BindingResult bindingResult, RedirectAttributes redirectAttributes) {
 
+        boolean valid = true;
+
+        //Sprint 5 business validation
+        ArrayList<String> validationErrors = DivePlanValidationBO.validate(divePlan);
+        if (validationErrors.size() > 0) {
+            valid = false;
+        }
+
         //Validation failed so send the user back to the form to fix the errors.
-        if (bindingResult.hasErrors()) {
+        if (!valid || bindingResult.hasErrors()) {
             logger.info("Dive plan validation failed");
+            model.addAttribute("businessValidationErrors", validationErrors);
             addDropdownLists(model);
             return "diveplan/add";
         }

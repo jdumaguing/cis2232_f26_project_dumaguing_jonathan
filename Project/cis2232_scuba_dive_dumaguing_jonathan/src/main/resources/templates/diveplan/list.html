@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="fragments/head :: head">
+<head th:replace="~{fragments/head :: head}">
     <title id="pageTitle">Dive Plans</title>
 </head>
 <body>
@@ -32,8 +32,31 @@ table.wbb.dp-table th {
 .dp-scroll {
     overflow-x: auto;
     max-width: 100%
+}
+/* Search bar and add button on one line */
+.dp-toolbar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0
+}
+.dp-toolbar form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0
+}
+.dp-toolbar input[type=text] {
+    width: 220px;
+    height: 2.5em;
+    padding: 0 8px
+}
+.dp-toolbar .button {
+    margin: 0 !important
 }</style>
-<nav th:replace="fragments/navHeader :: navbar"></nav>
+<nav th:replace="~{fragments/navHeader :: navbar}"></nav>
 <div class="container has-text-centered">
     <h2 class="title is-2" th:text="#{label.diveplan.list}">Dive Plans</h2>
 
@@ -43,9 +66,20 @@ table.wbb.dp-table th {
     <p class="success wbb" style="display:inline-block" th:if="${not #strings.isEmpty(messageSuccess)}"
        th:text="${messageSuccess}">Message success from controller</p>
 
-    <div style="margin: 16px 0;">
+    <div class="dp-toolbar">
+        <!-- S5 - search by diver name (uses findByDiverNameContainingIgnoreCase in the repository) -->
+        <form th:action="@{/diveplan}" method="get">
+            <label for="search" th:text="#{label.diveplan.search}">Search diver name:</label>
+            <input type="text" id="search" name="search" th:value="${search}"/>
+            <button type="submit" class="button" th:text="#{label.diveplan.search.button}">Search</button>
+            <a th:if="${not #strings.isEmpty(search)}" th:href="@{/diveplan}" class="button"
+               th:text="#{label.diveplan.search.clear}">Clear</a>
+        </form>
         <a th:href="@{/diveplan/add}" class="button" th:text="#{label.diveplan.add.new}">Add New Dive Plan</a>
     </div>
+
+    <p th:if="${not #strings.isEmpty(search)}"
+       th:text="${#lists.size(divePlans)} + ' dive plan(s) found for &quot;' + ${search} + '&quot;'">results</p>
 
     <div class="dp-scroll">
         <table class="wbb dp-table">
@@ -94,6 +128,6 @@ table.wbb.dp-table th {
     </div>
 </div>
 <br/>
-<footer th:replace="fragments/footer :: footer"></footer>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>
