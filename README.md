@@ -36,3 +36,21 @@ The calculation / processing needed when the user enters a new dive plan will be
 
 Dive Scenario Report Input: Dive scenario selected from a dropdown (DRIFT, CAVE_WRECK, COUNTER_CURRENT) Output: All dive plans for the selected scenario, sorted by diver name, showing the diver name, height, weight, gender, age group, target depth, planned time and recommended tank size. A bar chart shows the recommended tank size for each diver. If no dive plans are found, the message "No dive plans found for that scenario" is shown. The report is also written to a file: c:\CIS2232\DivePlansForScenario.txt The data for the report is obtained using jdbc.
 
+## Business Rules (Sprint 5) ##
+
+1. No-decompression limit: the planned bottom time can not be more than the
+   no-decompression limit for the target depth (PADI Recreational Dive Planner,
+   first dive on air). The depth is rounded up to the next depth in the table.
+
+   | Depth (m) | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 25 | 30 | 35 | 40 |
+   |---|---|---|---|---|---|---|---|---|---|---|---|
+   | Max minutes | 219 | 147 | 98 | 72 | 56 | 45 | 37 | 29 | 20 | 14 | 9 |
+
+2. Junior diver depth: divers in age group AGE_10S can not dive deeper than 12 m
+   (PADI Junior Open Water Diver limit for ages 10-11).
+
+## Search ##
+
+The Dive Plans list can be searched by diver name (part of the name, not case
+sensitive) using findByDiverNameContainingIgnoreCase in DivePlanRepository.
+
