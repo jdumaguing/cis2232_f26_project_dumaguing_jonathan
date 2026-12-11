@@ -149,6 +149,8 @@ public class Controller {
 
     /**
      * Show the saved dive plan, or the validation errors for a 400 Bad Request.
+     * The Spring validation errors are one message for each field and the business
+     * validation errors are a list of messages.
      */
     private static void showSavedOrErrors(RestResponse response, String successMessage) {
         if (response.isSuccess()) {
@@ -158,7 +160,15 @@ public class Controller {
             System.out.println("400 Bad Request - the dive plan was not saved:");
             JSONObject errors = new JSONObject(response.body);
             for (String field : errors.keySet()) {
-                System.out.println("  " + field + ": " + errors.getString(field));
+                Object value = errors.get(field);
+                if (value instanceof JSONArray) {
+                    JSONArray messages = (JSONArray) value;
+                    for (int i = 0; i < messages.length(); i++) {
+                        System.out.println("  " + messages.getString(i));
+                    }
+                } else {
+                    System.out.println("  " + field + ": " + value);
+                }
             }
         } else {
             System.out.println("Error " + response.statusCode + " " + response.body);
